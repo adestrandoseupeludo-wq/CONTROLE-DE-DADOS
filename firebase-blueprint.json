@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial transaction (income or expense)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "value": { "type": "number", "description": "Transaction amount" },
+        "category": { "type": "string", "description": "Transaction category" },
+        "date": { "type": "string", "format": "date", "description": "ISO date string" },
+        "description": { "type": "string", "description": "User description of the transaction" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "userId": { "type": "string", "description": "The UID of the owner" }
+      },
+      "required": ["value", "category", "date", "type", "userId"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "Financial goal to achieve",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "targetValue": { "type": "number" },
+        "currentValue": { "type": "number" },
+        "deadline": { "type": "string", "format": "date" },
+        "userId": { "type": "string" }
+      },
+      "required": ["title", "targetValue", "currentValue", "userId"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User specific settings and preferences",
+      "type": "object",
+      "properties": {
+        "theme": { "type": "string" },
+        "categories": { "type": "array", "items": { "type": "string" } },
+        "notificationsEnabled": { "type": "boolean" }
+      },
+      "required": ["theme", "categories"]
+    }
+  },
+  "firestore": {
+    "transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "User transactions"
+    },
+    "goals/{goalId}": {
+      "schema": "Goal",
+      "description": "User goals"
+    },
+    "profiles/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles"
+    }
+  }
+}

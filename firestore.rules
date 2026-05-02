@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Transactions ---
+    match /transactions/{transactionId} {
+      function isValidTransaction(data) {
+        return data.keys().hasAll(['value', 'category', 'date', 'type', 'userId']) &&
+               data.value is number &&
+               data.category is string && data.category.size() <= 100 &&
+               data.date is string &&
+               data.description is string && data.description.size() <= 600 &&
+               data.type in ['income', 'expense'] &&
+               data.userId == request.auth.uid;
+      }
+
+      allow get: if isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(transactionId) && isValidTransaction(incoming());
+      allow update: if isOwner(existing().userId) && 
+                      isValidTransaction(incoming()) && 
+                      incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // --- Goals ---
+    match /goals/{goalId} {
+      function isValidGoal(data) {
+        return data.keys().hasAll(['title', 'targetValue', 'currentValue', 'userId']) &&
+               data.title is string && data.title.size() <= 100 &&
+               data.targetValue is number && data.targetValue >= 0 &&
+               data.currentValue is number && data.currentValue >= 0 &&
+               data.userId == request.auth.uid;
+      }
+
+      allow get: if isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(goalId) && isValidGoal(incoming());
+      allow update: if isOwner(existing().userId) && 
+                      isValidGoal(incoming()) &&
+                      incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    // --- Profiles ---
+    match /profiles/{userId} {
+      function isValidProfile(data) {
+        return data.theme is string &&
+               data.categories is list && data.categories.size() <= 50;
+      }
+
+      allow get: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidProfile(incoming());
+    }
+  }
+}
